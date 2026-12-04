@@ -759,15 +759,17 @@
 
     // Normalizar datos traídos desde Google Sheets (compatible con columnas viejas y nuevas)
     function normalizeCloudData(personalRaw, evalsRaw) {
-      if (Array.isArray(personalRaw) && personalRaw.length > 0) {
-        state.personal = personalRaw.map(p => ({
-          id: String(p.id || "").trim().toUpperCase(),
-          nombre: p.nombre || "",
-          rol: p.rol || "Integrante",
-          area: normalizeArea(p.area),
-          foto: p.foto || "",
-          activo: p.activo || "SI"
-        }));
+      if (Array.isArray(personalRaw)) {
+        state.personal = personalRaw
+          .filter(p => String(p.id || "").trim() !== "" && String(p.activo || "SI").trim().toUpperCase() !== "NO")
+          .map(p => ({
+            id: String(p.id || "").trim().toUpperCase(),
+            nombre: p.nombre || "",
+            rol: p.rol || "Integrante",
+            area: normalizeArea(p.area),
+            foto: p.foto || "",
+            activo: p.activo || "SI"
+          }));
       }
       if (Array.isArray(evalsRaw)) {
         state.evaluaciones = evalsRaw.map(ev => {
@@ -1181,6 +1183,22 @@
             scales: { y: { beginAtZero: true, max: 5, ticks: { stepSize: 1 } } }
           }
         });
+      } else {
+        document.getElementById("profileAvatarBox").innerHTML = "<span>—</span>";
+        document.getElementById("profileIdBadge").textContent = "—";
+        document.getElementById("profileAreaBadge").textContent = areaName;
+        document.getElementById("profileName").textContent = "Sin integrantes registrados";
+        document.getElementById("profileRole").textContent = "Agrega personal desde Personal y Códigos QR";
+        document.getElementById("profileOverallScore").textContent = "—";
+        document.getElementById("profileTotalReviews").textContent = "0 evaluaciones";
+        document.getElementById("profileLabelP1").textContent = cfg.questions[0].short;
+        document.getElementById("profileLabelP2").textContent = cfg.questions[1].short;
+        document.getElementById("profileLabelP3").textContent = cfg.questions[2].short;
+        document.getElementById("profileMetricP1").textContent = "—";
+        document.getElementById("profileMetricP2").textContent = "—";
+        document.getElementById("profileMetricP3").textContent = "—";
+        document.getElementById("profileCommentsList").innerHTML = `<div class="text-xs text-slate-400 italic p-3 bg-slate-50 rounded-xl border border-slate-200">No hay integrantes en esta área todavía.</div>`;
+        if (radarChartInstance) { radarChartInstance.destroy(); radarChartInstance = null; }
       }
 
       // Gráfica comparativa del Área
@@ -1211,6 +1229,11 @@
       const list = state.personal.filter(p => filterArea === "ALL" || normalizeArea(p.area) === filterArea);
       const grid = document.getElementById("qrCardsGrid");
       const base = state.baseSiteUrl.replace(/\?.*$/, "");
+
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">No hay integrantes registrados en esta área. Usa el formulario superior para agregar personal y generar su código QR.</div>`;
+        return;
+      }
 
       grid.innerHTML = list.map(p => {
         const areaName = normalizeArea(p.area);
